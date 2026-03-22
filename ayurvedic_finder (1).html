@@ -1,0 +1,750 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ayurvedic Medicine Finder</title>
+<link href="https://fonts.googleapis.com/css2?family=Lora:ital,wght@0,400;0,600;1,400&family=Nunito:wght@300;400;600&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    min-height: 100vh;
+    background: #fdf8f0;
+    font-family: 'Nunito', sans-serif;
+    color: #2d2416;
+  }
+
+  /* BG PATTERN */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(180,130,60,0.07) 0%, transparent 50%),
+      radial-gradient(circle at 85% 80%, rgba(100,150,100,0.07) 0%, transparent 50%);
+    pointer-events: none;
+  }
+
+  /* HEADER */
+  .header {
+    text-align: center;
+    padding: 52px 20px 32px;
+  }
+
+  .leaf-icon {
+    font-size: 2.8rem;
+    margin-bottom: 10px;
+    display: block;
+    animation: sway 4s ease-in-out infinite;
+  }
+
+  @keyframes sway {
+    0%,100% { transform: rotate(-5deg); }
+    50% { transform: rotate(5deg); }
+  }
+
+  h1 {
+    font-family: 'Lora', serif;
+    font-size: clamp(1.8rem, 4vw, 2.8rem);
+    color: #5a3a10;
+    margin-bottom: 8px;
+  }
+
+  .tagline {
+    color: #9a7a4a;
+    font-size: 0.95rem;
+    font-weight: 300;
+  }
+
+  /* SEARCH SECTION */
+  .search-section {
+    max-width: 600px;
+    margin: 0 auto 48px;
+    padding: 0 20px;
+  }
+
+  .search-label {
+    display: block;
+    font-size: 0.82rem;
+    color: #8a6a3a;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 10px;
+    text-align: center;
+  }
+
+  .search-box {
+    display: flex;
+    gap: 10px;
+    background: #fff;
+    border: 2px solid #d4a96a;
+    border-radius: 50px;
+    padding: 6px 6px 6px 24px;
+    box-shadow: 0 4px 20px rgba(180,130,60,0.12);
+    transition: box-shadow 0.2s, border-color 0.2s;
+  }
+
+  .search-box:focus-within {
+    border-color: #b87a30;
+    box-shadow: 0 6px 28px rgba(180,130,60,0.22);
+  }
+
+  .search-box input {
+    flex: 1;
+    border: none;
+    outline: none;
+    font-family: 'Nunito', sans-serif;
+    font-size: 1rem;
+    color: #2d2416;
+    background: transparent;
+  }
+
+  .search-box input::placeholder { color: #c0a070; }
+
+  .search-btn {
+    background: linear-gradient(135deg, #c87d30, #a05a18);
+    color: #fff;
+    border: none;
+    border-radius: 40px;
+    padding: 10px 24px;
+    font-family: 'Nunito', sans-serif;
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.15s, box-shadow 0.15s;
+    white-space: nowrap;
+  }
+
+  .search-btn:hover {
+    transform: scale(1.03);
+    box-shadow: 0 4px 14px rgba(180,100,20,0.35);
+  }
+
+  /* SUGGESTIONS */
+  .suggestions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    justify-content: center;
+    margin-top: 14px;
+  }
+
+  .suggestion-chip {
+    background: rgba(200,125,48,0.1);
+    border: 1px solid rgba(200,125,48,0.3);
+    border-radius: 20px;
+    padding: 5px 14px;
+    font-size: 0.78rem;
+    color: #8a5a20;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .suggestion-chip:hover {
+    background: rgba(200,125,48,0.2);
+    border-color: #c87d30;
+    color: #5a3a10;
+  }
+
+  /* RESULTS */
+  .results-area {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  .result-header {
+    text-align: center;
+    margin-bottom: 28px;
+    display: none;
+  }
+
+  .result-header.show { display: block; }
+
+  .result-title {
+    font-family: 'Lora', serif;
+    font-size: 1.3rem;
+    color: #5a3a10;
+    margin-bottom: 4px;
+  }
+
+  .result-title em {
+    color: #c87d30;
+    font-style: italic;
+  }
+
+  .result-count {
+    font-size: 0.8rem;
+    color: #9a7a4a;
+  }
+
+  /* MEDICINE CARDS */
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(380px, 1fr));
+    gap: 20px;
+  }
+
+  .card {
+    background: #fff;
+    border-radius: 16px;
+    padding: 24px;
+    border: 1px solid #e8d5b0;
+    box-shadow: 0 2px 12px rgba(180,130,60,0.08);
+    transition: transform 0.2s, box-shadow 0.2s;
+    animation: slideIn 0.35s ease both;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(16px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card:hover {
+    transform: translateY(-3px);
+    box-shadow: 0 8px 28px rgba(180,130,60,0.15);
+  }
+
+  .card-top {
+    display: flex;
+    align-items: flex-start;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .med-icon {
+    width: 46px;
+    height: 46px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #f0e0c0, #e0c898);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 1.4rem;
+    flex-shrink: 0;
+  }
+
+  .med-info { flex: 1; }
+
+  .med-name {
+    font-family: 'Lora', serif;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #3a2408;
+    margin-bottom: 2px;
+  }
+
+  .med-sanskrit {
+    font-size: 0.72rem;
+    color: #9a7a4a;
+    font-style: italic;
+  }
+
+  .med-category {
+    font-size: 0.68rem;
+    color: #fff;
+    background: #c87d30;
+    border-radius: 10px;
+    padding: 2px 10px;
+    font-weight: 600;
+    letter-spacing: 0.5px;
+    align-self: flex-start;
+    white-space: nowrap;
+    margin-top: 4px;
+    display: inline-block;
+  }
+
+  .section-label {
+    font-size: 0.68rem;
+    color: #9a7a4a;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    margin-bottom: 6px;
+    font-weight: 600;
+  }
+
+  .benefits-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+
+  .benefits-list li {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    font-size: 0.86rem;
+    color: #4a3420;
+    line-height: 1.45;
+  }
+
+  .benefits-list li::before {
+    content: '✦';
+    color: #c87d30;
+    font-size: 0.6rem;
+    margin-top: 4px;
+    flex-shrink: 0;
+  }
+
+  .prep-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding-top: 12px;
+    border-top: 1px solid #f0e0c8;
+  }
+
+  .prep-label { font-size: 0.7rem; color: #9a7a4a; }
+
+  .prep-badge {
+    background: #f5eedd;
+    border: 1px solid #e0c898;
+    border-radius: 8px;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    color: #7a5a20;
+    font-weight: 600;
+  }
+
+  /* NO RESULT */
+  .no-result {
+    text-align: center;
+    padding: 60px 20px;
+    display: none;
+  }
+
+  .no-result.show { display: block; }
+  .no-result .icon { font-size: 3.5rem; margin-bottom: 12px; }
+  .no-result p { color: #9a7a4a; font-size: 0.95rem; }
+  .no-result strong { color: #5a3a10; }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center;
+    padding: 40px 20px;
+    color: #b0906a;
+    font-size: 0.9rem;
+  }
+
+  .empty-state .big { font-size: 3rem; margin-bottom: 10px; }
+
+  @media (max-width: 500px) {
+    .cards-grid { grid-template-columns: 1fr; }
+    .search-btn { padding: 10px 16px; font-size: 0.82rem; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <span class="leaf-icon">🌿</span>
+  <h1>Ayurvedic Medicine Finder</h1>
+  <p class="tagline">Enter any disease — get Ayurvedic medicines &amp; their benefits</p>
+</div>
+
+<div class="search-section">
+  <label class="search-label">Enter Disease Name</label>
+  <div class="search-box">
+    <input type="text" id="diseaseInput" placeholder="e.g. Diabetes, Asthma, Hypertension…"
+           onkeydown="if(event.key==='Enter') search()">
+    <button class="search-btn" onclick="search()">🔍 Find Medicines</button>
+  </div>
+
+  <div class="suggestions">
+    <span class="suggestion-chip" onclick="quickSearch('Diabetes')">Diabetes</span>
+    <span class="suggestion-chip" onclick="quickSearch('Hypertension')">Hypertension</span>
+    <span class="suggestion-chip" onclick="quickSearch('Asthma')">Asthma</span>
+    <span class="suggestion-chip" onclick="quickSearch('Arthritis')">Arthritis</span>
+    <span class="suggestion-chip" onclick="quickSearch('Stress')">Stress</span>
+    <span class="suggestion-chip" onclick="quickSearch('Constipation')">Constipation</span>
+    <span class="suggestion-chip" onclick="quickSearch('Obesity')">Obesity</span>
+    <span class="suggestion-chip" onclick="quickSearch('Thyroid')">Thyroid</span>
+    <span class="suggestion-chip" onclick="quickSearch('PCOS')">PCOS</span>
+    <span class="suggestion-chip" onclick="quickSearch('Fever')">Fever</span>
+  </div>
+</div>
+
+<div class="results-area">
+  <div class="result-header" id="resultHeader">
+    <div class="result-title">Ayurvedic Medicines for <em id="resultDisease"></em></div>
+    <div class="result-count" id="resultCount"></div>
+  </div>
+
+  <div class="cards-grid" id="cardsGrid"></div>
+  <div class="no-result" id="noResult">
+    <div class="icon">🍃</div>
+    <p>No medicines found for <strong id="noResultDisease"></strong>.<br>Try another disease name like Diabetes, Asthma, or Arthritis.</p>
+  </div>
+
+  <div class="empty-state" id="emptyState">
+    <div class="big">🌱</div>
+    Type a disease name above and press <strong>Find Medicines</strong>
+  </div>
+</div>
+
+<script>
+const MEDICINES = [
+  {
+    name: "Arjun Bark", sanskrit: "Terminalia arjuna",
+    icon: "🌳", category: "Cardiovascular", prep: "Decoction / Powder",
+    diseases: ["hypertension","heart disease","chest pain","cardiac","arrhythmia","heart failure","angina","blood pressure"],
+    benefits: [
+      "Strengthens and tones the heart muscle naturally",
+      "Lowers high blood pressure without side effects",
+      "Reduces LDL (bad) cholesterol levels in blood",
+      "Relieves chest pain and angina episodes",
+      "Improves overall cardiac output and circulation"
+    ]
+  },
+  {
+    name: "Punarnava", sanskrit: "Boerhavia diffusa",
+    icon: "🌺", category: "Cardiovascular", prep: "Powder / Decoction",
+    diseases: ["hypertension","oedema","edema","heart failure","kidney","anaemia","anemia","water retention","blood pressure"],
+    benefits: [
+      "Acts as a natural diuretic — removes excess fluid from the body",
+      "Reduces swelling caused by heart or kidney problems",
+      "Lowers blood pressure by reducing fluid overload",
+      "Supports kidney function and promotes urine flow",
+      "Regenerates red blood cells and helps in anaemia"
+    ]
+  },
+  {
+    name: "Tulsi", sanskrit: "Ocimum sanctum",
+    icon: "🌿", category: "Respiratory", prep: "Tea / Fresh Juice",
+    diseases: ["asthma","cold","bronchitis","cough","respiratory","flu","fever","infection","throat"],
+    benefits: [
+      "Opens blocked airways and relieves asthma breathing difficulty",
+      "Clears mucus and phlegm from bronchitis",
+      "Fights respiratory bacteria and viral infections",
+      "Reduces fever naturally with its antipyretic action",
+      "Daily Tulsi tea prevents seasonal colds and flu"
+    ]
+  },
+  {
+    name: "Vasaka", sanskrit: "Adhatoda vasica",
+    icon: "🍃", category: "Respiratory", prep: "Juice / Syrup",
+    diseases: ["asthma","bronchitis","tuberculosis","tb","cough","haemoptysis","hemoptysis","respiratory","lungs"],
+    benefits: [
+      "Powerful bronchodilator — relaxes and opens bronchial muscles",
+      "Liquefies thick sticky mucus for easy expulsion",
+      "Stops blood-tinged cough in TB and bronchitis",
+      "Reduces lung inflammation rapidly",
+      "Leaf juice with honey works as a natural cough syrup"
+    ]
+  },
+  {
+    name: "Mulethi (Licorice)", sanskrit: "Glycyrrhiza glabra",
+    icon: "🟤", category: "Respiratory", prep: "Powder / Decoction",
+    diseases: ["asthma","sore throat","cough","throat","ulcer","gastric","adrenal","voice","hoarseness","respiratory"],
+    benefits: [
+      "Soothes inflamed throat and bronchial passages instantly",
+      "Reduces asthma symptoms by calming airway inflammation",
+      "Heals gastric ulcers by coating stomach lining",
+      "Restores lost voice and relieves hoarseness",
+      "Supports adrenal function and reduces fatigue"
+    ]
+  },
+  {
+    name: "Neem", sanskrit: "Azadirachta indica",
+    icon: "🌿", category: "Metabolic", prep: "Juice / Capsule",
+    diseases: ["diabetes","skin","infection","blood","fever","malaria","acne","fungal","bacterial","blood sugar"],
+    benefits: [
+      "Lowers blood sugar levels in Type 2 diabetes",
+      "Purifies blood and removes toxins from the body",
+      "Kills bacteria, fungi, and viruses on skin and internally",
+      "Treats acne, boils, and chronic skin infections",
+      "Reduces fever and fights malarial parasites"
+    ]
+  },
+  {
+    name: "Guduchi (Giloy)", sanskrit: "Tinospora cordifolia",
+    icon: "🌱", category: "Metabolic", prep: "Juice / Tablet",
+    diseases: ["diabetes","fever","gout","liver","arthritis","immunity","dengue","uric acid","blood sugar","rheumatoid"],
+    benefits: [
+      "Reduces blood glucose levels effectively in diabetes",
+      "Neutralises excess uric acid to relieve gout pain",
+      "Boosts immunity and protects from seasonal infections",
+      "Increases platelet count in dengue fever",
+      "Protects liver cells from alcohol and toxin damage"
+    ]
+  },
+  {
+    name: "Amalaki (Amla)", sanskrit: "Phyllanthus emblica",
+    icon: "🟢", category: "Metabolic", prep: "Churna / Juice",
+    diseases: ["diabetes","obesity","anaemia","anemia","liver","eye","vision","hair loss","immunity","blood sugar","skin"],
+    benefits: [
+      "Regulates blood sugar and improves insulin sensitivity",
+      "Richest natural Vitamin C source — 20x more than oranges",
+      "Improves haemoglobin and treats iron deficiency anaemia",
+      "Detoxifies liver and restores liver enzyme levels",
+      "Strengthens eyesight and prevents macular degeneration"
+    ]
+  },
+  {
+    name: "Methi (Fenugreek)", sanskrit: "Trigonella foenum-graecum",
+    icon: "🌾", category: "Metabolic", prep: "Seeds / Powder",
+    diseases: ["diabetes","obesity","cholesterol","pcos","lactation","blood sugar","weight","lipid","triglyceride"],
+    benefits: [
+      "Soluble fibre slows glucose absorption after meals",
+      "Lowers LDL cholesterol and total triglyceride levels",
+      "Improves insulin sensitivity in Type 2 diabetes",
+      "Helps in PCOS by regulating hormonal balance",
+      "Increases breast milk production in nursing mothers"
+    ]
+  },
+  {
+    name: "Karela (Bitter Gourd)", sanskrit: "Momordica charantia",
+    icon: "🥬", category: "Metabolic", prep: "Fresh Juice",
+    diseases: ["diabetes","obesity","liver","skin","constipation","blood sugar","weight","digestion"],
+    benefits: [
+      "Contains plant insulin that directly lowers blood sugar",
+      "Reduces fasting glucose significantly in Type 2 diabetes",
+      "Promotes weight loss by reducing fat storage",
+      "Cleanses liver and improves liver enzyme function",
+      "Relieves chronic constipation and improves gut health"
+    ]
+  },
+  {
+    name: "Ashwagandha", sanskrit: "Withania somnifera",
+    icon: "⚡", category: "Neurological", prep: "Churna / Capsule",
+    diseases: ["stress","anxiety","insomnia","depression","memory","thyroid","fatigue","weakness","mental","sleep"],
+    benefits: [
+      "Reduces cortisol hormone — relieves chronic stress and anxiety",
+      "Improves sleep quality and cures stress-related insomnia",
+      "Enhances memory, focus, and cognitive performance",
+      "Boosts physical energy, stamina, and muscle strength",
+      "Supports thyroid function and balances hormones"
+    ]
+  },
+  {
+    name: "Brahmi", sanskrit: "Bacopa monnieri",
+    icon: "🧠", category: "Neurological", prep: "Syrup / Tablet",
+    diseases: ["memory","adhd","epilepsy","anxiety","alzheimer","brain","concentration","focus","mental","cognitive","stress"],
+    benefits: [
+      "Significantly improves short-term and long-term memory",
+      "Reduces ADHD symptoms — improves attention in children",
+      "Calms anxiety and depression without sedation",
+      "Controls epileptic seizure frequency",
+      "Slows cognitive decline in Alzheimer's disease"
+    ]
+  },
+  {
+    name: "Bhringraj", sanskrit: "Eclipta prostrata",
+    icon: "🌼", category: "Neurological", prep: "Oil / Churna",
+    diseases: ["migraine","hair loss","liver","greying","eye","headache","hair fall","baldness","scalp","vision"],
+    benefits: [
+      "Relieves migraine and chronic headaches naturally",
+      "Stops hair fall by improving scalp blood circulation",
+      "Prevents premature greying of hair",
+      "Protects liver from toxins and supports liver regeneration",
+      "Strengthens eyesight and reduces eye strain"
+    ]
+  },
+  {
+    name: "Triphala", sanskrit: "Three-fruit compound",
+    icon: "🍵", category: "Digestive", prep: "Churna / Tablet",
+    diseases: ["constipation","obesity","diabetes","eye","colon","digestion","bowel","gut","weight","detox"],
+    benefits: [
+      "Regulates bowel movement and cures chronic constipation",
+      "Cleanses the colon and removes accumulated toxins",
+      "Reduces inflammation throughout the digestive tract",
+      "Aids in gradual and healthy weight loss",
+      "Improves eyesight — used as an eye wash in Ayurveda"
+    ]
+  },
+  {
+    name: "Haritaki", sanskrit: "Terminalia chebula",
+    icon: "🫐", category: "Digestive", prep: "Powder / Decoction",
+    diseases: ["constipation","cough","asthma","skin","eye","digestion","bowel","worms","parasite","gut"],
+    benefits: [
+      "The 'King of Herbs' — deeply tones and cleanses intestines",
+      "Expels intestinal worms and parasites effectively",
+      "Clears chronic and stubborn constipation gently",
+      "Reduces cough and opens airways in asthma",
+      "Brightens skin and treats chronic skin diseases"
+    ]
+  },
+  {
+    name: "Ginger (Shunthi)", sanskrit: "Zingiber officinale",
+    icon: "🫚", category: "Digestive", prep: "Fresh / Dried Powder",
+    diseases: ["nausea","indigestion","ibs","arthritis","cold","flu","digestion","vomiting","bloating","joint pain","gastric"],
+    benefits: [
+      "Relieves nausea and vomiting instantly",
+      "Kindles digestive fire and improves sluggish digestion",
+      "Reduces bloating, gas, and IBS symptoms",
+      "Anti-inflammatory gingerols reduce joint and muscle pain",
+      "Fights cold and flu viruses naturally"
+    ]
+  },
+  {
+    name: "Yashtimadhu", sanskrit: "Glycyrrhiza glabra",
+    icon: "🌰", category: "Digestive", prep: "Powder / Tablet",
+    diseases: ["ulcer","gastric","ibs","acid reflux","colitis","constipation","stomach","acidity","gut","digestion"],
+    benefits: [
+      "Heals peptic and gastric ulcers by coating stomach lining",
+      "Reduces acid reflux and heartburn effectively",
+      "Soothes entire digestive tract from throat to colon",
+      "Relieves IBS pain and reduces intestinal inflammation",
+      "Gentle laxative that relieves constipation without cramps"
+    ]
+  },
+  {
+    name: "Shatavari", sanskrit: "Asparagus racemosus",
+    icon: "🌸", category: "Endocrine", prep: "Churna / Syrup",
+    diseases: ["pcos","menopause","hormonal","fertility","immunity","ulcer","women","periods","menstrual","reproductive"],
+    benefits: [
+      "Balances estrogen levels naturally in women",
+      "Relieves menopause symptoms — hot flashes, mood swings",
+      "Improves fertility and reproductive health",
+      "Regulates irregular menstrual cycles in PCOS",
+      "Enhances immunity and overall energy in women"
+    ]
+  },
+  {
+    name: "Kanchanar Guggulu", sanskrit: "Bauhinia variegata compound",
+    icon: "💊", category: "Endocrine", prep: "Tablet",
+    diseases: ["thyroid","lymphoma","pcos","obesity","lipoma","goitre","swelling","nodule","gland","cyst"],
+    benefits: [
+      "Reduces thyroid nodules and goitre swelling",
+      "Normalises hypothyroid and hyperthyroid conditions",
+      "Dissolves lipomas, cysts, and lymphatic swellings",
+      "Helps in PCOS by reducing ovarian cysts",
+      "Lowers cholesterol and promotes weight loss"
+    ]
+  },
+  {
+    name: "Turmeric (Haridra)", sanskrit: "Curcuma longa",
+    icon: "🟡", category: "Musculoskeletal", prep: "Powder / Capsule",
+    diseases: ["arthritis","joint pain","wound","diabetes","inflammation","skin","cancer","injury","swelling","pain"],
+    benefits: [
+      "Curcumin blocks inflammation — relieves arthritis joint pain",
+      "Reduces cartilage damage in osteoarthritis",
+      "Heals wounds and skin injuries faster",
+      "Lowers blood sugar as an adjunct in diabetes care",
+      "Protects cells from free radical damage (anticancer)"
+    ]
+  },
+  {
+    name: "Shallaki (Boswellia)", sanskrit: "Boswellia serrata",
+    icon: "🪨", category: "Musculoskeletal", prep: "Resin / Capsule",
+    diseases: ["osteoarthritis","arthritis","rheumatoid","back pain","ibd","joint","inflammation","knee","spine","pain"],
+    benefits: [
+      "Blocks leukotrienes — reduces joint swelling significantly",
+      "Improves joint mobility and flexibility in arthritis",
+      "No gastric side effects unlike standard pain medicines",
+      "Relieves chronic lower back pain and spine inflammation",
+      "Reduces inflammation in IBD and Crohn's disease"
+    ]
+  },
+  {
+    name: "Manjistha", sanskrit: "Rubia cordifolia",
+    icon: "🔴", category: "Cardiovascular", prep: "Powder / Capsule",
+    diseases: ["hypertension","blood","skin","lymph","acne","psoriasis","eczema","blood pressure","rash","infection"],
+    benefits: [
+      "Purifies blood and removes metabolic toxins",
+      "Reduces arterial inflammation linked to hypertension",
+      "Clears chronic acne, psoriasis, and eczema from within",
+      "Supports lymphatic drainage and reduces lymph blockage",
+      "Brightens skin tone with consistent use"
+    ]
+  },
+  {
+    name: "Giloy Ghan Vati", sanskrit: "Tinospora cordifolia Ghana",
+    icon: "💚", category: "Metabolic", prep: "Tablet",
+    diseases: ["diabetes","fever","immunity","dengue","liver","blood sugar","chronic fever","low immunity","platelet"],
+    benefits: [
+      "Concentrated Guduchi for fast action on blood sugar",
+      "Rapidly reduces fever including chronic and recurring fever",
+      "Increases platelet count in dengue effectively",
+      "Boosts immune system against infections",
+      "Protects and detoxifies liver from chronic damage"
+    ]
+  },
+  {
+    name: "Pushkarmool", sanskrit: "Inula racemosa",
+    icon: "🌻", category: "Cardiovascular", prep: "Powder",
+    diseases: ["angina","hypertension","heart","cardiac","pleurisy","breathlessness","chest pain","blood pressure","lungs"],
+    benefits: [
+      "Dilates coronary arteries and reduces angina chest pain",
+      "Lowers high blood pressure naturally",
+      "Relieves breathlessness due to cardiac or lung causes",
+      "Reduces pleural inflammation and chest tightness",
+      "Strengthens heart and supports cardiac recovery"
+    ]
+  }
+];
+
+function quickSearch(disease) {
+  document.getElementById('diseaseInput').value = disease;
+  search();
+}
+
+function search() {
+  const query = document.getElementById('diseaseInput').value.trim().toLowerCase();
+  const grid = document.getElementById('cardsGrid');
+  const header = document.getElementById('resultHeader');
+  const noResult = document.getElementById('noResult');
+  const emptyState = document.getElementById('emptyState');
+
+  emptyState.style.display = 'none';
+
+  if (!query) {
+    grid.innerHTML = '';
+    header.classList.remove('show');
+    noResult.classList.remove('show');
+    emptyState.style.display = 'block';
+    return;
+  }
+
+  const matched = MEDICINES.filter(m =>
+    m.diseases.some(d => d.includes(query) || query.includes(d.replace(/\s/g,'')))
+  );
+
+  document.getElementById('resultDisease').textContent =
+    document.getElementById('diseaseInput').value.trim();
+  document.getElementById('resultCount').textContent =
+    matched.length > 0
+      ? `${matched.length} Ayurvedic medicine${matched.length > 1 ? 's' : ''} recommended`
+      : '';
+
+  if (matched.length === 0) {
+    grid.innerHTML = '';
+    header.classList.remove('show');
+    noResult.classList.add('show');
+    document.getElementById('noResultDisease').textContent =
+      document.getElementById('diseaseInput').value.trim();
+    return;
+  }
+
+  noResult.classList.remove('show');
+  header.classList.add('show');
+
+  grid.innerHTML = matched.map((m, i) => `
+    <div class="card" style="animation-delay:${i * 0.07}s">
+      <div class="card-top">
+        <div class="med-icon">${m.icon}</div>
+        <div class="med-info">
+          <div class="med-name">${m.name}</div>
+          <div class="med-sanskrit">${m.sanskrit}</div>
+          <div class="med-category">${m.category}</div>
+        </div>
+      </div>
+
+      <div class="section-label">Benefits &amp; How It Helps</div>
+      <ul class="benefits-list">
+        ${m.benefits.map(b => `<li>${b}</li>`).join('')}
+      </ul>
+
+      <div class="prep-row">
+        <span class="prep-label">Preparation:</span>
+        <span class="prep-badge">${m.prep}</span>
+      </div>
+    </div>
+  `).join('');
+}
+</script>
+</body>
+</html>
